@@ -2,7 +2,15 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 mkdirSync('dist/server',{recursive:true})
 const read=file=>readFileSync(file,'utf8')
-const source=read('index.html')
+// Keep the downloadable planner self-contained, even without a local server.
+const inline = file => read(file).replace(/^./gm, c=>'    '+c)
+const source = read('index.html')
+  .replace('<link rel="stylesheet" href="src/styles.css">',()=>'<style>\n'+inline('src/styles.css')+'  </style>')
+  .replace(/(?:  <script src="src\/\w+\.js"><\/script>\n)+/, tags=>{
+    const files = [...tags.matchAll(/src="([^"]+)"/g)].map(match=>match[1])
+    return '  <script>\n'+files.map(inline).join('')+'  </script>\n'
+  })
+writeFileSync('dist/TargetSet.html',source.replace('const deviceOnly = false','const deviceOnly = true'))
 const page=source.replace('const hosted = false','const hosted = true')
 const offline=source.replace('const deviceOnly = false','const deviceOnly = true')
 const assets={}

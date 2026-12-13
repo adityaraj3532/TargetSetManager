@@ -1,0 +1,13 @@
+{
+  "name": "targetset-planner",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node build.mjs",
+    "test": "npm run build && node test.mjs && node test-build.mjs"
+  }
+}

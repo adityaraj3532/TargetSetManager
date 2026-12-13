@@ -11,9 +11,26 @@
 
 ## Existing local users
 
-Run `python -m http.server 3000` and open http://localhost:3000 with the same browser profile and address used previously. Choose **Download backup**. In the hosted private planner choose **Import backup**. This replaces its contents. Keep the JSON file private.
+Run `npm run dev` and open http://localhost:3000 with the same browser profile and address used previously. Choose **Download backup**. In the hosted private planner choose **Import backup**. This replaces its contents. Keep the JSON file private.
 
 ## Development
+
+Use Node.js 24 or newer. Run these commands in the repository folder.
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 for the local planner. Stop any previous Python server on that port first. Use the same localhost URL as before to keep your browser data. Run `npm test` for database and packaging checks. Run `npm run build` to generate the portable file `dist/TargetSet.html` and hosted Worker bundle.
+
+- `src/app.js` handles tasks, completion, targets and rendering.
+- `src/storage.js` handles sync, sharing, backups and installation.
+- `src/ui.js` defines icons, dates and display helpers.
+- `src/styles.css` controls layout and appearance.
+- `server.mjs` serves the local planner. Cloud sharing runs on the hosted Worker.
+- `worker.mjs` and `drizzle/0001.sql` implement the hosted API and database schema.
+
 
 The standalone index.html uses local storage. Node 24 runs `node test.mjs` for SQLite access tests and `node build.mjs` to bundle the hosted Worker. The hosted app requires a Sites D1 binding named DB, the SQL migration in drizzle, and trusted Sites authentication headers supplied by the gateway. Never expose this Worker directly to client-supplied identity headers. Deployments are separate from GitHub pushes.
 
