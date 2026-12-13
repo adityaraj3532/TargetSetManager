@@ -4,6 +4,9 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   />
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon192.png">
+  <meta name="theme-color" content="#f96032">
   <title>TargetSet • Daily planner</title>
   <style>
     * {
@@ -469,6 +472,15 @@
         <input type="file" id="upload" accept=".json" hidden>
         <small id="sync" role="status">Connecting…</small>
       </div>
+      <a class="outline" id="offlineLink" href="/offline" hidden>Offline app</a>
+      <div class="line" id="deviceTools" hidden style="flex-wrap:wrap">
+        <b>On this device</b>
+        <button id="install" class="primary" hidden>Install app</button>
+        <button id="restore">Import backup</button>
+        <a id="cloudLink" href="https://targetset-planner-ar3532.leafymonk16.chatgpt.site/">Cloud planner</a>
+        <a id="portable" href="/download" hidden>Download app</a>
+        <small role="status" id="availability"></small>
+      </div>
       <button id="download" class="outline">Download backup</button>
     </div>
     <div id="workspace">
@@ -622,6 +634,38 @@
       ["Plan tomorrow", "19:00", "19:15", "Personal"],
     ];
     const hosted = false;
+    const deviceOnly = false;
+    $("offlineLink").hidden=!hosted
+    if(!hosted){
+      $("deviceTools").hidden=false
+      $("restore").onclick=()=>$("upload").click()
+      $("availability").textContent="Stored locally. Back up regularly. No cloud sync."
+      if(deviceOnly && location.protocol!=="file:"){
+        $("portable").hidden=false
+        $("cloudLink").href="/"
+        const instructions="Use Install app in Chrome or Edge, or Share → Add to Home Screen on iPhone."
+        $("install").hidden=false
+        let promptEvent
+        window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event})
+        $("install").onclick=async()=>{
+          if(!promptEvent){alert(instructions);return}
+          await promptEvent.prompt()
+          promptEvent=null
+        }
+        window.addEventListener("appinstalled",()=>{$("install").hidden=true})
+        if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)$("install").hidden=true
+        $("availability").textContent="Preparing offline access…"
+        const fallback=()=>$("availability").textContent="Offline setup unavailable. Use Download app to save a standalone copy."
+        if("serviceWorker" in navigator){
+          navigator.serviceWorker.register("/sw.js").then(async registration=>{
+            const timeout=setTimeout(fallback,15000)
+            await navigator.serviceWorker.ready
+            clearTimeout(timeout)
+            $("availability").textContent="Ready offline · Saved on this device only. Import a backup to bring over your tasks."
+          }).catch(fallback)
+        }else fallback()
+      }
+    }
     let boards=[],active,revision,dirty=false,sending=false,timer,loading=false;
     const status=message=>$("sync").textContent=message;
     async function request(action,extra={}){
@@ -711,7 +755,7 @@
       const file=e.target.files[0];e.target.value=""
       if(!file||!ready())return
       const incoming=normalize(JSON.parse(await file.text()))
-      if(ready()&&confirm("Replace this private planner with the imported backup?")){
+      if(ready()&&confirm("Replace the current planner with the imported backup?")){
         db=incoming;render();save()
       }
     }
@@ -725,7 +769,7 @@
     let db = hosted ? {tasks:[],notes:{},goals:{}} : JSON.parse(localStorage.getItem("targetset")) || {
       notes: {},
       goals: {},
-      tasks: samples.map(([name, start, end, category], i) => ({
+      tasks: deviceOnly ? [] : samples.map(([name, start, end, category], i) => ({
         name,
         start,
         end,
@@ -747,7 +791,8 @@
       if(hosted){
         dirty=true;status("Saving…");clearTimeout(timer);timer=setTimeout(flush,250);return
       }
-      localStorage.setItem("targetset", JSON.stringify(db));
+      try{localStorage.setItem("targetset", JSON.stringify(db))}
+      catch{$("saved").textContent="Save failed";alert("Storage unavailable. Download a backup before closing.") }
     }
     // The original shared checkbox did not record which day was checked.
     for (const task of db.tasks) {

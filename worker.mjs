@@ -41,5 +41,10 @@ export async function api(req,db,user){
 export default {async fetch(req,env){
  const url=new URL(req.url)
  if(url.pathname==="/api")return api(req,env.DB,req.headers.get("oai-authenticated-user-id"))
- return new Response(PAGE,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}})
+ const asset=(body,type)=>new Response(body,{headers:{"Content-Type":type,"Cache-Control":"no-cache"}})
+ if(url.pathname==="/sw.js")return asset(SW,"application/javascript")
+ if(url.pathname==="/manifest.webmanifest")return asset(MANIFEST,"application/manifest+json")
+ if(ICONS[url.pathname])return asset(Uint8Array.from(atob(ICONS[url.pathname]),c=>c.charCodeAt(0)),"image/png")
+ if(url.pathname==="/download")return new Response(OFFLINE,{headers:{"Content-Type":"text/html; charset=utf-8","Content-Disposition":'attachment; filename="TargetSet.html"'}})
+ return new Response(url.pathname==="/offline"?OFFLINE:PAGE,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; worker-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}})
 }}

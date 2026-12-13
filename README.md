@@ -16,3 +16,9 @@ Run `python -m http.server 3000` and open http://localhost:3000 with the same br
 ## Development
 
 The standalone index.html uses local storage. Node 24 runs `node test.mjs` for SQLite access tests and `node build.mjs` to bundle the hosted Worker. The hosted app requires a Sites D1 binding named DB, the SQL migration in drizzle, and trusted Sites authentication headers supplied by the gateway. Never expose this Worker directly to client-supplied identity headers. Deployments are separate from GitHub pushes.
+
+## Offline installation
+
+Open [TargetSet Offline](https://targetset-planner-ar3532.leafymonk16.chatgpt.site/offline) while connected. Wait for **Ready offline**, then use **Install app** in Chrome or Edge. On iPhone, use Safari’s Share menu and Add to Home Screen. Use the installed icon for offline launches. If browser installation is unavailable, use **Download app** and open the saved HTML file in the same browser and location each day.
+
+The offline planner starts empty and stores data in the browser profile on this device. Anyone with access to that profile can open it. It does not sync automatically. Transfer tasks with Download backup and Import backup. Import replaces the selected planner. Keep backups before clearing browser storage or uninstalling. Shared boards and sign-in require connectivity.
