@@ -633,13 +633,18 @@
     function save() {
       localStorage.setItem("targetset", JSON.stringify(db));
     }
+    // The original shared checkbox did not record which day was checked.
+    for (const task of db.tasks) {
+      task.completedDates ??= task.done ? [task.date] : [];
+      delete task.done;
+    }
     save();
     const dueDate = task => task.endDate || task.date;
     function render() {
       const date = key(day),
         today = key(new Date()),
         daily = mode === "planner";
-      const tasks = db.tasks.filter((t) => dueDate(t) === date);
+      const tasks = db.tasks.filter((t) => t.date <= date && date <= dueDate(t));
       $("title").textContent = {
         planner: "Daily planner",
         upcoming: "Upcoming",
@@ -671,7 +676,7 @@
         };
         $("week").append(btn);
       }
-      const done = tasks.filter((t) => t.done).length,
+      const done = tasks.filter((t) => t.completedDates.includes(date)).length,
         schedule = scheduleAt(date),
         goal = db.goals[date] || schedule?.values[day.getDay()] || tasks.length;
       $("repeatLabel").textContent = db.goals[date]
@@ -694,6 +699,10 @@
           ? "Results"
           : "Future tasks";
       $("tasks").replaceChildren();
+      const reference = mode === "upcoming" ? key(shift(new Date(), 1)) : date;
+      // Each summary row controls only the date printed beside its time.
+      const occurrence = t => reference < t.date ? t.date :
+        reference > dueDate(t) ? dueDate(t) : reference;
       const list = db.tasks
         .filter((t) =>
           daily
@@ -705,21 +714,23 @@
         .filter(
           (t) =>
             !$("filter").selectedIndex ||
-            t.done === ($("filter").selectedIndex === 2),
+            t.completedDates.includes(occurrence(t)) === ($("filter").selectedIndex === 2),
         )
-        .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+        .sort((a, b) => (occurrence(a) + a.start).localeCompare(occurrence(b) + b.start));
       for (const t of list) {
+        const on = occurrence(t);
+        const checked = t.completedDates.includes(on);
         const el = document.createElement("div");
-        el.className = "line box task" + (t.done ? " done" : "");
+        el.className = "line box task" + (checked ? " done" : "");
         el.innerHTML =
           '<button class="check" aria-label="Toggle completion">' +
-          (t.done ? icon("check") : "") +
+          (checked ? icon("check") : "") +
           '</button><button class="text"><strong></strong><span class="time">' +
           icon("clock") +
-          (daily && dueDate(t) === t.date ? "" : t.date + " · ") +
+          (daily ? "" : on + " · ") +
           time(t.start) +
           " – " +
-          (dueDate(t) === t.date ? "" : t.endDate + " · ") +
+          (t.end <= t.start ? "next day " : "") +
           time(t.end) +
           '</span></button><span class="tag ' +
           t.category +
@@ -727,9 +738,10 @@
           t.category +
           '</span><button aria-label="Edit task">•••</button>';
         el.querySelector("strong").textContent = t.name;
-        el.firstChild.setAttribute("aria-pressed", t.done);
+        el.firstChild.setAttribute("aria-pressed", checked);
         el.firstChild.onclick = () => {
-          t.done = !t.done;
+          if (checked) t.completedDates = t.completedDates.filter(d => d !== on);
+          else t.completedDates.push(on);
           save();
           render();
         };
@@ -764,7 +776,7 @@
     function edit(t) {
       openForm(
         t ? "Edit task" : "Add task",
-        '<label>Task<input name="name" required pattern=".*\\S.*" maxlength="160"></label><div class="line dates"><label>Start date<input name="date" type="date" required max="9999-12-31"></label><label>End date (optional)<input type="date" name="endDate" max="9999-12-31"></label></div><small>Multi-day tasks count toward the target on their end date.</small><div class="line"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><label>Category<select name="category"><option>Work</option><option>Personal</option><option>Study</option><option>Health</option></select></label><label>Preparation notes<textarea name="plan"></textarea></label>',
+        '<label>Task<input name="name" required pattern=".*\\S.*" maxlength="160"></label><div class="line dates"><label>Start date<input name="date" type="date" required max="9999-12-31"></label><label>End date (optional)<input type="date" name="endDate" max="9999-12-31"></label></div><small>Each date has its own checkbox and counts toward that day’s target.</small><div class="line"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><label>Category<select name="category"><option>Work</option><option>Personal</option><option>Study</option><option>Health</option></select></label><label>Preparation notes<textarea name="plan"></textarea></label>',
         (data) => {
           const values = Object.fromEntries(data);
           if (dueDate(values) === values.date && values.end <= values.start) {
@@ -772,8 +784,8 @@
             return false;
           }
           if (t) Object.assign(t, values, { sample: false });
-          else db.tasks.push({ ...values, done: false });
-          day = new Date(values.date + "T12:00");
+          else db.tasks.push({ ...values, completedDates: [] });
+          if (!t || key(day) < values.date || key(day) > dueDate(values)) day = new Date(values.date + "T12:00");
           mode = "planner";
           $("filter").selectedIndex = 0;
         },
