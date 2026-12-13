@@ -1,41 +1,249 @@
-# TargetSet
+# 🎯 TargetSet – Task & Target Management App
 
-[Open TargetSet](https://targetset-planner-ar3532.leafymonk16.chatgpt.site). Sign in with ChatGPT. Each visitor gets a private planner and a separate shared planner.
+TargetSet is a productivity and time management application designed to help users organize daily tasks, set achievable targets, plan future activities, and track their progress.
 
-## Share with one friend
+The application supports offline access, personalized daily targets, cloud storage, and collaborative task management.
 
-1. Grant your friend viewer access to the Site through its sharing settings. Site access alone doesn't grant access to your planners.
-2. Choose **My shared planner** and **Invite friend**. Send the code privately. It works once within 24 hours. Creating another code invalidates the first.
-3. Your friend opens the same site and selects **Join planner**. You can both edit the shared tasks, daily checks, targets and notes. Select **Revoke access** to end sharing. The owner keeps the data.
-4. Wait for **Saved online** before leaving. Changes refresh every ten seconds when the planner is visible and notes aren't focused. If edits conflict, download your draft and reload before reapplying changes.
+## 🚀 Live Application
 
-## Existing local users
+- [Online Application](https://targetset-planner-ar3532.leafymonk16.chatgpt.site)
+- [Install Offline App](https://targetset-planner-ar3532.leafymonk16.chatgpt.site/offline)
+- [Download Offline Version](https://targetset-planner-ar3532.leafymonk16.chatgpt.site/download)
 
-Run `npm run dev` and open http://localhost:3000 with the same browser profile and address used previously. Choose **Download backup**. In the hosted private planner choose **Import backup**. This replaces its contents. Keep the JSON file private.
+The hosted application requires authorized site access.
 
-## Development
+## ✨ Features
 
-Use Node.js 24 or newer. Run these commands in the repository folder.
+### 📋 Task Management
+- Create, edit, and delete tasks
+- Set start and end dates
+- Schedule start and end times
+- Mark tasks as completed
+- Filter completed and pending tasks
+- Search tasks by name
+- Organize tasks by category
 
-```sh
+### 🎯 Target Management
+- Set daily completion targets
+- Repeat targets every day
+- Customize targets for individual weekdays
+- Set date-specific targets
+- Track completion percentages
+- Monitor progress using a circular progress indicator
+
+### 📅 Planning and Scheduling
+- Interactive weekly calendar
+- Plan upcoming tasks
+- Write daily planning notes
+- Add preparation notes to individual tasks
+- Schedule tasks across multiple dates
+- Track completion independently for each date
+
+### 👥 Collaboration
+- Private personal planner
+- Shared planner with a friend
+- Single-use invitation codes
+- Cloud-based data synchronization
+- Revoke sharing access anytime
+
+### 📱 Offline Support
+- Installable Progressive Web App (PWA)
+- Offline task management
+- Local data storage
+- Backup and restore using JSON files
+- Responsive desktop and mobile design
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|------------|---------|
+| HTML5 | Application structure |
+| CSS3 | Styling and responsive design |
+| JavaScript | Frontend logic and functionality |
+| Node.js | Development server and build tools |
+| Cloudflare Workers | Hosted backend |
+| Cloudflare D1 | SQL database |
+| LocalStorage | Offline data persistence |
+| Service Workers | Offline accessibility and caching |
+| Web App Manifest | PWA installation |
+| Git & GitHub | Version control |
+
+## 📂 Project Structure
+
+```text
+TargetSetManager/
+│
+├── src/
+│   ├── app.js              # Task and target management
+│   ├── storage.js          # Storage, sharing and synchronization
+│   ├── ui.js               # UI helpers and date formatting
+│   └── styles.css          # Application styling
+│
+├── drizzle/
+│   └── 0001.sql            # Database schema
+│
+├── index.html              # Main application interface
+├── server.mjs              # Node.js development server
+├── worker.mjs              # Backend API
+├── build.mjs               # Application build script
+├── sw.js                   # Service worker
+├── manifest.webmanifest    # PWA configuration
+├── icon192.png             # Application icon
+├── icon512.png             # Application icon
+├── test.mjs                # Database tests
+├── test-build.mjs          # Build tests
+├── package.json            # Project configuration
+├── package-lock.json       # Dependency lock file
+└── README.md               # Documentation
+```
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+- Node.js 24 or higher
+- npm
+- Git
+- Modern web browser
+
+### 1. Clone the Repository
+
+```bash
+git clone -b feature/daily-planner https://github.com/adityaraj3532/TargetSetManager.git
+```
+
+### 2. Navigate to the Project
+
+```bash
+cd TargetSetManager
+```
+
+### 3. Install Dependencies
+
+```bash
 npm install
+```
+
+### 4. Start the Development Server
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000 for the local planner. Stop any previous Python server on that port first. Use the same localhost URL as before to keep your browser data. Run `npm test` for database and packaging checks. Run `npm run build` to generate the portable file `dist/TargetSet.html` and hosted Worker bundle.
+### 5. Open the Application
 
-- `src/app.js` handles tasks, completion, targets and rendering.
-- `src/storage.js` handles sync, sharing, backups and installation.
-- `src/ui.js` defines icons, dates and display helpers.
-- `src/styles.css` controls layout and appearance.
-- `server.mjs` serves the local planner. Cloud sharing runs on the hosted Worker.
-- `worker.mjs` and `drizzle/0001.sql` implement the hosted API and database schema.
+Visit http://localhost:3000 in your browser.
 
+## 💻 Available Commands
 
-The standalone index.html uses local storage. Node 24 runs `node test.mjs` for SQLite access tests and `node build.mjs` to bundle the hosted Worker. The hosted app requires a Sites D1 binding named DB, the SQL migration in drizzle, and trusted Sites authentication headers supplied by the gateway. Never expose this Worker directly to client-supplied identity headers. Deployments are separate from GitHub pushes.
+| Command | Description |
+|---------|-------------|
+| `npm install` | Install project dependencies |
+| `npm run dev` | Start the development server |
+| `npm start` | Start the local application |
+| `npm run build` | Generate application build files |
+| `npm test` | Run database and build tests |
 
-## Offline installation
+## 📲 Install as an Application
 
-Open [TargetSet Offline](https://targetset-planner-ar3532.leafymonk16.chatgpt.site/offline) while connected. Wait for **Ready offline**, then use **Install app** in Chrome or Edge. On iPhone, use Safari’s Share menu and Add to Home Screen. Use the installed icon for offline launches. If browser installation is unavailable, use **Download app** and open the saved HTML file in the same browser and location each day.
+### Windows
 
-The offline planner starts empty and stores data in the browser profile on this device. Anyone with access to that profile can open it. It does not sync automatically. Transfer tasks with Download backup and Import backup. Import replaces the selected planner. Keep backups before clearing browser storage or uninstalling. Shared boards and sign-in require connectivity.
+1. Open the offline application in Chrome or Edge.
+2. Wait for the Ready offline message.
+3. Click Install app.
+4. Confirm installation.
+5. Launch TargetSet from the Start menu.
+
+### Android
+
+1. Open the offline application in Chrome.
+2. Tap the three-dot menu.
+3. Select Add to Home screen or Install app.
+4. Confirm installation.
+
+### iOS
+
+1. Open the offline application in Safari.
+2. Tap the Share button.
+3. Select Add to Home Screen.
+4. Tap Add.
+
+## 📊 Example Use Case
+
+A student preparing for technical interviews can schedule the following daily activities.
+
+| Task | Start Time | End Time | Category |
+|------|------------|----------|----------|
+| Morning Workout | 6:00 AM | 7:00 AM | Health |
+| LeetCode Practice | 9:00 AM | 10:00 AM | Study |
+| Web Development | 11:00 AM | 1:00 PM | Study |
+| Project Development | 3:00 PM | 5:00 PM | Work |
+| Revision | 8:00 PM | 9:00 PM | Study |
+
+If the daily target is five tasks and four are completed, the application displays 80% progress.
+
+## 🔐 Data Storage and Privacy
+
+- Personal cloud planners require authentication.
+- Shared planners use invitation-based access.
+- Offline data is stored locally in the user's browser.
+- Users can download and restore JSON backups.
+- Offline and cloud planners maintain separate data.
+- Cloud synchronization and collaboration require internet access.
+
+The local development server runs the browser-based planner.
+Hosted backend functionality requires a configured Cloudflare D1
+database and trusted authentication gateway.
+
+## 🧪 Testing
+
+Run the automated tests using:
+
+```bash
+npm test
+```
+
+The tests cover:
+
+- Database operations
+- Planner access control
+- Invitation code functionality
+- Sharing permissions
+- Concurrent update conflict handling
+- Application build validation
+
+## 🔮 Future Enhancements
+
+- [ ] Push notifications and task reminders
+- [ ] Dark mode
+- [ ] Pomodoro focus timer
+- [ ] Weekly and monthly productivity reports
+- [ ] Habit and streak tracking
+- [ ] Task priority levels
+- [ ] Google Calendar integration
+- [ ] Automatic offline-to-cloud synchronization
+- [ ] AI-powered task recommendations
+- [ ] Native Android and Windows applications
+
+## 🤝 Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Commit your changes.
+4. Push your changes.
+5. Open a pull request.
+
+## 👨‍💻 Author
+
+**Aditya Raj**
+
+- GitHub: [@adityaraj3532](https://github.com/adityaraj3532)
+- Repository: [TargetSetManager](https://github.com/adityaraj3532/TargetSetManager)
+
+---
+
+⭐ If you find this project useful, consider giving it a star!
+
+**Plan your day. Set your targets. Achieve your goals.**
