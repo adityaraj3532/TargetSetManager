@@ -460,6 +460,18 @@
     </nav>
   </header>
   <main>
+    <div class="line" style="flex-wrap:wrap;margin-bottom:20px">
+      <div class="line" id="cloud" hidden style="flex-wrap:wrap">
+        <select id="board" aria-label="Planner"></select>
+        <button id="invite" hidden>Invite friend</button><button id="join">Join planner</button>
+        <button id="disconnect" hidden>Revoke access</button>
+        <button id="import" hidden onclick="document.getElementById('upload').click()">Import backup</button>
+        <input type="file" id="upload" accept=".json" hidden>
+        <small id="sync" role="status">Connecting…</small>
+      </div>
+      <button id="download" class="outline">Download backup</button>
+    </div>
+    <div id="workspace">
     <div class="row">
       <div>
         <h1 id="title"></h1>
@@ -551,7 +563,7 @@
         </div>
       </aside>
     </div>
-  </main>
+  </div></main>
   <dialog id="modal">
     <form id="form">
       <div class="row">
@@ -609,7 +621,108 @@
       ["Practice JavaScript", "15:00", "16:00", "Study"],
       ["Plan tomorrow", "19:00", "19:15", "Personal"],
     ];
-    const db = JSON.parse(localStorage.getItem("targetset")) || {
+    const hosted = false;
+    let boards=[],active,revision,dirty=false,sending=false,timer,loading=false;
+    const status=message=>$("sync").textContent=message;
+    async function request(action,extra={}){
+      const res=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,id:active,...extra})})
+      const result=await res.json()
+      if(!res.ok)throw Error(result.error||"Could not reach planner")
+      return result
+    }
+    function normalize(data){
+      if(!data||!Array.isArray(data.tasks)||!data.notes||!data.goals)throw Error("Invalid planner file")
+      data.schedules??={}
+      for(const t of data.tasks){
+        if(typeof t.name!=="string"||!/^\d{4}-\d\d-\d\d$/.test(t.date)||!/^\d\d:\d\d$/.test(t.start)||!/^\d\d:\d\d$/.test(t.end)||!["Personal","Work","Study","Health"].includes(t.category))throw Error("Invalid task")
+        t.completedDates??=t.done?[t.date]:[]
+        delete t.done
+      }
+      return data
+    }
+    async function flush(){
+      if(sending||!dirty)return
+      sending=true
+      try{
+        while(dirty){
+          dirty=false
+          revision=(await request("save",{revision,data:db})).revision
+        }
+        status("Saved online")
+      }catch(e){dirty=true;status("Unsaved. "+e.message)}
+      finally{sending=false}
+    }
+    async function refresh(id,manual=false){
+      if(loading||dirty||sending||$("modal").open)return
+      loading=true
+      const before=revision
+      if(manual)$("workspace").inert=true
+      try{
+        const row=await request("load",{id})
+        if(dirty||sending||revision!==before||$("modal").open)return
+        if(manual||row.revision!==revision){
+          db=normalize(row.data)
+          active=id;revision=row.revision
+          $("board").value=id
+          const board=boards.find(b=>b.id===id)
+          $("invite").hidden=board.kind!=="shared"||board.paired
+          $("disconnect").hidden=board.kind==="personal"
+          $("disconnect").textContent=board.kind==="joined"?"Leave":"Revoke access"
+          $("import").hidden=board.kind!=="personal"
+          $("workspace").hidden=false
+          render()
+        }
+        status("Saved online")
+      }catch(e){status(e.message)}
+      finally{loading=false;$("workspace").inert=false;$("board").value=active||""}
+    }
+    async function start(preferred){
+      boards=await request("list")
+      let n=0
+      $("board").replaceChildren(...boards.map(b=>new Option(b.kind==="personal"?"My private planner":b.kind==="shared"?(b.paired?"Shared with friend":"My shared planner"):"Friend’s planner "+(++n),b.id)))
+      await refresh(preferred||boards.find(b=>b.kind==="personal").id,true)
+    }
+    function ready(){
+      if(dirty||sending||loading){status("Wait for sync. If unsaved, download your draft before reloading.");$("board").value=active;return false}
+      return true
+    }
+    $("board").onchange=e=>{if(ready())refresh(e.target.value,true)}
+    $("invite").onclick=async()=>{
+      if(!ready()||!confirm("Anyone who has site access and redeems this code can view and edit this shared planner, including notes. Create a 24-hour code?"))return
+      const {code}=await request("invite")
+      prompt("Send this one-use code privately to your friend. They also need access to this site.",code)
+    }
+    $("join").onclick=async()=>{
+      if(!ready())return
+      const code=prompt("Enter your friend’s invitation code")?.trim()
+      if(code)await start((await request("join",{code})).id)
+    }
+    $("disconnect").onclick=async()=>{
+      if(ready()&&confirm("End sharing and invalidate any invitation? The owner keeps the shared data.")){
+        await request("disconnect");location.reload()
+      }
+    }
+    $("download").onclick=()=>{
+      const link=document.createElement("a")
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}))
+      link.download="targetset.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+    }
+    $("upload").onchange=async e=>{
+      const file=e.target.files[0];e.target.value=""
+      if(!file||!ready())return
+      const incoming=normalize(JSON.parse(await file.text()))
+      if(ready()&&confirm("Replace this private planner with the imported backup?")){
+        db=incoming;render();save()
+      }
+    }
+    if(hosted){
+      $("cloud").hidden=false;$("workspace").hidden=true
+      $("saved").textContent="Auto-save enabled"
+      window.onunhandledrejection=e=>status(e.reason.message)
+      window.onbeforeunload=e=>{if(dirty||sending){e.preventDefault();e.returnValue=""}}
+      setInterval(()=>{if(active&&!document.hidden&&document.activeElement!==$("notes"))refresh(active)},10000)
+    }
+    let db = hosted ? {tasks:[],notes:{},goals:{}} : JSON.parse(localStorage.getItem("targetset")) || {
       notes: {},
       goals: {},
       tasks: samples.map(([name, start, end, category], i) => ({
@@ -631,6 +744,9 @@
       return db.schedules[start];
     }
     function save() {
+      if(hosted){
+        dirty=true;status("Saving…");clearTimeout(timer);timer=setTimeout(flush,250);return
+      }
       localStorage.setItem("targetset", JSON.stringify(db));
     }
     // The original shared checkbox did not record which day was checked.
@@ -638,7 +754,7 @@
       task.completedDates ??= task.done ? [task.date] : [];
       delete task.done;
     }
-    save();
+    if(!hosted)save();
     const dueDate = task => task.endDate || task.date;
     function render() {
       const date = key(day),
@@ -819,11 +935,11 @@
           <option value="daily">Every day</option>
           <option value="weekly">Custom weekdays</option>
         </select></label>
-        <label id="single">Number of tasks<input name="goal" ${limits} value="${current}"></label>
+        <label id="single">Number of tasks<input name="goal" ${limits} value="${Number(current)||""}"></label>
         <div id="weekdayGoals">${[1, 2, 3, 4, 5, 6, 0]
           .map(
             (i) =>
-              `<label>${names[i]}<input name="day${i}" ${limits} value="${schedule?.values[i] || ""}"></label>`,
+              `<label>${names[i]}<input name="day${i}" ${limits} value="${Number(schedule?.values[i]) || ""}"></label>`,
           )
           .join("")}</div>
         <p id="hint"></p>`,
@@ -902,6 +1018,6 @@
         day = shift(day, n);
         render();
       };
-    render();
+    if(hosted)start();else render();
   </script>
 </html>
