@@ -1,7 +1,8 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import './build.mjs'
-import bundle from './dist/server/index.js'
+// Resolve the generated module only after build.mjs has run.
+const {default: bundle} = await import('./dist/server/index.js')
 
 const port = Number(process.env.PORT || 3000)
 const types = {html:'text/html',css:'text/css',js:'application/javascript'}
