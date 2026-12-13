@@ -444,6 +444,10 @@
       margin: 14px 0;
       font-size: 14px;
     }
+    @media(max-width:460px){
+      form .dates {display:block}
+      form input[type=date]{min-width:0}
+    }
   </style>
   <header>
     <nav>
@@ -630,11 +634,12 @@
       localStorage.setItem("targetset", JSON.stringify(db));
     }
     save();
+    const dueDate = task => task.endDate || task.date;
     function render() {
       const date = key(day),
         today = key(new Date()),
         daily = mode === "planner";
-      const tasks = db.tasks.filter((t) => t.date === date);
+      const tasks = db.tasks.filter((t) => dueDate(t) === date);
       $("title").textContent = {
         planner: "Daily planner",
         upcoming: "Upcoming",
@@ -692,9 +697,9 @@
       const list = db.tasks
         .filter((t) =>
           daily
-            ? t.date === date
+            ? t.date <= date && date <= dueDate(t)
             : mode === "upcoming"
-              ? t.date > today
+              ? dueDate(t) > today
               : t.name.toLowerCase().includes($("query").value.toLowerCase()),
         )
         .filter(
@@ -711,9 +716,10 @@
           (t.done ? icon("check") : "") +
           '</button><button class="text"><strong></strong><span class="time">' +
           icon("clock") +
-          (daily ? "" : t.date + " · ") +
+          (daily && dueDate(t) === t.date ? "" : t.date + " · ") +
           time(t.start) +
           " – " +
+          (dueDate(t) === t.date ? "" : t.endDate + " · ") +
           time(t.end) +
           '</span></button><span class="tag ' +
           t.category +
@@ -758,10 +764,10 @@
     function edit(t) {
       openForm(
         t ? "Edit task" : "Add task",
-        '<label>Task<input name="name" required pattern=".*\\S.*" maxlength="160"></label><label>Date<input name="date" type="date" required></label><div class="line"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><label>Category<select name="category"><option>Work</option><option>Personal</option><option>Study</option><option>Health</option></select></label><label>Preparation notes<textarea name="plan"></textarea></label>',
+        '<label>Task<input name="name" required pattern=".*\\S.*" maxlength="160"></label><div class="line dates"><label>Start date<input name="date" type="date" required max="9999-12-31"></label><label>End date (optional)<input type="date" name="endDate" max="9999-12-31"></label></div><small>Multi-day tasks count toward the target on their end date.</small><div class="line"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><label>Category<select name="category"><option>Work</option><option>Personal</option><option>Study</option><option>Health</option></select></label><label>Preparation notes<textarea name="plan"></textarea></label>',
         (data) => {
           const values = Object.fromEntries(data);
-          if (values.end <= values.start) {
+          if (dueDate(values) === values.date && values.end <= values.start) {
             alert("Choose an end time after the start time.");
             return false;
           }
@@ -781,6 +787,9 @@
             end: "10:00",
             category: "Work",
           })[input.name] || "";
+      const {date, endDate} = $("form").elements;
+      date.oninput = () => { endDate.min = date.value; };
+      date.oninput();
     }
     $("editGoal").onclick = () => {
       const date = key(day);
