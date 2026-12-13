@@ -428,6 +428,22 @@
         font-size: 11px;
       }
     }
+    #weekdayGoals {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    #weekdayGoals label {
+      margin: 0;
+      min-width: 0;
+    }
+    #weekdayGoals input {
+      padding: 9px 5px;
+    }
+    #hint {
+      margin: 14px 0;
+      font-size: 14px;
+    }
   </style>
   <header>
     <nav>
@@ -513,6 +529,7 @@
             <div>
               <b id="count"></b>
               <p>Tasks completed</p>
+              <small id="repeatLabel"></small>
             </div>
           </div>
         </div>
@@ -601,6 +618,14 @@
         done: i < 2,
       })),
     };
+    db.schedules ??= {};
+    function scheduleAt(date) {
+      const start = Object.keys(db.schedules)
+        .filter((d) => d <= date)
+        .sort()
+        .pop();
+      return db.schedules[start];
+    }
     function save() {
       localStorage.setItem("targetset", JSON.stringify(db));
     }
@@ -642,7 +667,15 @@
         $("week").append(btn);
       }
       const done = tasks.filter((t) => t.done).length,
-        goal = db.goals[date] || tasks.length;
+        schedule = scheduleAt(date),
+        goal = db.goals[date] || schedule?.values[day.getDay()] || tasks.length;
+      $("repeatLabel").textContent = db.goals[date]
+        ? "One-day target"
+        : schedule?.mode === "daily"
+          ? "Every day"
+          : schedule?.values[day.getDay()]
+            ? "Weekly schedule"
+            : "Based on tasks";
       const pct = goal ? Math.min(100, Math.round((done / goal) * 100)) : 0;
       $("percent").textContent = pct + "%";
       $("ring").style.setProperty("--value", pct + "%");
@@ -749,14 +782,71 @@
             category: "Work",
           })[input.name] || "";
     }
-    $("editGoal").onclick = () =>
+    $("editGoal").onclick = () => {
+      const date = key(day);
+      const schedule = scheduleAt(date);
+      const override = db.goals[date];
+      const current = override || schedule?.values[day.getDay()] || "";
+      const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const limits = 'type="number" min="1" max="999" placeholder="Auto"';
       openForm(
         "Daily target",
-        '<label>Number of tasks<input name="goal" type="number" min="1" max="999" placeholder="All scheduled tasks" value="' +
-          (db.goals[key(day)] || "") +
-          '"></label><p>Leave blank to follow your schedule.</p>',
-        (data) => (db.goals[key(day)] = Number(data.get("goal"))),
+        `
+        <p>${fmt(day, { dateStyle: "full" })}</p>
+        <label>Apply to<select name="scope" id="scope">
+          <option value="once">This date only</option>
+          <option value="daily">Every day</option>
+          <option value="weekly">Custom weekdays</option>
+        </select></label>
+        <label id="single">Number of tasks<input name="goal" ${limits} value="${current}"></label>
+        <div id="weekdayGoals">${[1, 2, 3, 4, 5, 6, 0]
+          .map(
+            (i) =>
+              `<label>${names[i]}<input name="day${i}" ${limits} value="${schedule?.values[i] || ""}"></label>`,
+          )
+          .join("")}</div>
+        <p id="hint"></p>`,
+        (data) => {
+          const mode = data.get("scope");
+          const count = Number(data.get("goal"));
+          if (mode === "once") {
+            if (count) db.goals[date] = count;
+            else delete db.goals[date];
+            return;
+          }
+          const values = names.map((_, i) =>
+            mode === "daily" ? count : Number(data.get("day" + i)),
+          );
+          db.schedules[date] = {
+            mode: values.some(Boolean) ? mode : "auto",
+            values,
+          };
+          delete db.goals[date];
+        },
       );
+      const scope = $("scope");
+      scope.value = override
+        ? "once"
+        : schedule?.mode === "weekly"
+          ? "weekly"
+          : schedule?.mode === "daily"
+            ? "daily"
+            : "once";
+      scope.onchange = () => {
+        const weekly = scope.value === "weekly";
+        $("single").hidden = weekly;
+        $("single").querySelector("input").disabled = weekly;
+        $("weekdayGoals").hidden = !weekly;
+        $("weekdayGoals")
+          .querySelectorAll("input")
+          .forEach((input) => (input.disabled = !weekly));
+        $("hint").textContent =
+          scope.value === "once"
+            ? "Leave blank to use your repeating target or scheduled task count."
+            : "Starts on this date and replaces its one-day target. Later overrides and schedules stay in place. Blank targets follow the number of scheduled tasks.";
+      };
+      scope.onchange();
+    };
     $("notes").oninput = (e) => {
       db.notes[key(day)] = e.target.value;
       save();
